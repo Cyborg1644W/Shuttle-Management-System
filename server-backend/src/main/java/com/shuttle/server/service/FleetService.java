@@ -12,7 +12,6 @@ import com.shuttle.server.repository.ShuttleRepository;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 import static com.shuttle.server.Csv.str;
@@ -30,36 +29,47 @@ public class FleetService {
         return toRow(find(shuttleId));
     }
 
+    public static String operationalStatus(String shuttleId) {
+        return statusFor(Repositories.shifts().findActiveByShuttleId(shuttleId).orElse(null));
+    }
+
+    private static String statusFor(ShiftRecord activeShift) {
+        return activeShift == null ? ShuttleRepository.STATUS_AVAILABLE : ShuttleRepository.STATUS_IN_SERVICE;
+    }
+
     public static Map<String, Object> toRow(ShuttleUnit s) {
-        String driverId = "";
-        String driverName = "";
-        for (ShiftRecord shift : Repositories.shifts().findAllActive()) {
-            if (shift.getShuttleId().equals(s.getShuttleId())) {
-                driverId = shift.getDriverId();
-                driverName = Repositories.workers().findById(driverId).map(Worker::getFullName).orElse("");
-            }
-        }
+        ShiftRecord shift = Repositories.shifts().findActiveByShuttleId(s.getShuttleId()).orElse(null);
+        String driverId = shift == null ? "" : shift.getDriverId();
+        String driverName = Repositories.workers().findById(driverId).map(Worker::getFullName).orElse("");
         Map<String, Object> m = Csv.obj(
                 "shuttleId", s.getShuttleId(),
                 "plateNumber", s.getPlateNumber(),
                 "capacity", s.getCapacity(),
                 "vehicleModel", s.getVehicleModel(),
-                "status", s.getCurrentStatus(),
+                "status", statusFor(shift),
                 "driverId", driverId,
-                "driverName", driverName);
+                "driverName", driverName,
+                "shiftId", shift == null ? "" : shift.getShiftId(),
+                "shiftStartTime", shift == null ? "" : shift.getStartTime());
 
-        // Position columns are empty until the shuttle has reported a position
+        long now = System.currentTimeMillis();
         TrackingService.Position p = TrackingService.get(s.getShuttleId());
+        long freshness = TrackingService.liveMillisRemaining(p, shift, now);
+        if (freshness == 0) p = null;
         m.put("latitude", p == null ? "" : p.latitude);
         m.put("longitude", p == null ? "" : p.longitude);
         m.put("speedKmh", p == null ? "" : p.speedKmh);
         m.put("positionTime", p == null ? "" : p.deviceTime);
-        m.put("ageSeconds", p == null ? "" : Math.max(0, (System.currentTimeMillis() - p.receivedAt) / 1000));
+        m.put("ageSeconds", p == null ? "" : Math.max(0, (now - p.deviceTime) / 1000));
+        m.put("positionTtlMillis", p == null ? "" : freshness);
         return m;
     }
 
     public static ShuttleUnit add(Map<String, Object> body) throws IOException {
         synchronized (Repositories.LOCK) {
+            if (body.containsKey("status") || body.containsKey("currentStatus")) {
+                throw new ApiException(400, "Shuttle status follows its active shift");
+            }
             String id = str(body, "shuttleId").trim();
             String plate = str(body, "plateNumber").trim();
             long capacity = Csv.lng(body, "capacity");
@@ -92,27 +102,10 @@ public class FleetService {
         }
     }
 
-    public static ShuttleUnit setStatus(String shuttleId, String rawStatus) throws IOException {
-        synchronized (Repositories.LOCK) {
-            ShuttleUnit s = find(shuttleId);
-            String status = rawStatus == null ? "" : rawStatus.trim().toUpperCase(Locale.ROOT);
-            if (!status.equals(ShuttleRepository.STATUS_AVAILABLE)
-                    && !status.equals(ShuttleRepository.STATUS_MAINTENANCE)
-                    && !status.equals(ShuttleRepository.STATUS_OFFLINE)) {
-                throw new ApiException(400, "Status must be AVAILABLE, MAINTENANCE or OFFLINE");
-            }
-            if (ShuttleRepository.STATUS_IN_SERVICE.equals(s.getCurrentStatus())) {
-                throw new ApiException(409, "This shuttle is in service. End the driver's shift first.");
-            }
-            return Repositories.shuttles().updateStatus(s.getShuttleId(), status).orElseThrow(
-                    () -> new ApiException(404, "Shuttle not found"));
-        }
-    }
-
     public static void remove(String shuttleId) throws IOException {
         synchronized (Repositories.LOCK) {
             ShuttleUnit s = find(shuttleId);
-            if (ShuttleRepository.STATUS_IN_SERVICE.equals(s.getCurrentStatus())) {
+            if (Repositories.shifts().findActiveByShuttleId(s.getShuttleId()).isPresent()) {
                 throw new ApiException(409, "This shuttle is in service");
             }
             for (Worker w : Repositories.workers().getAllWorkers()) {

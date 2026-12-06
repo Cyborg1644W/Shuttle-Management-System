@@ -56,6 +56,7 @@ public class DriverActivity extends AppCompatActivity {
     private View pageSchedule;
     private View layoutHeaderTitle;
     private NotificationBadge notificationBadge;
+    private HeaderActions headerActions;
     private TextView tvHello;
     private TextView tvStatusBadge;
     private TextView tvTimer;
@@ -173,8 +174,9 @@ public class DriverActivity extends AppCompatActivity {
         findViewById(R.id.navHome).setOnClickListener(v -> setTab(0));
         findViewById(R.id.navDriverSchedule).setOnClickListener(v -> setTab(2));
         findViewById(R.id.navTrips).setOnClickListener(v -> setTab(1));
-        findViewById(R.id.flBell).setOnClickListener(v -> showNotifications());
-        findViewById(R.id.btnDriverProfile).setOnClickListener(v -> showAccountMenu());
+        headerActions = new HeaderActions(
+                findViewById(R.id.flBell), this::showNotifications,
+                findViewById(R.id.btnDriverProfile), () -> startActivity(new Intent(this, ProfileDetailsActivity.class)));
         findViewById(R.id.btnJoinTerminal).setOnClickListener(v -> showTerminalConnection());
         btnShift.setOnClickListener(v -> onShiftButton());
 
@@ -188,6 +190,7 @@ public class DriverActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (headerActions != null) headerActions.clearSelection();
         if (Session.isSignedIn() && tvHello != null) {
             driverName = Session.getName() == null ? "" : Session.getName();
             email = Session.getEmail() == null ? "" : Session.getEmail();
@@ -489,18 +492,6 @@ public class DriverActivity extends AppCompatActivity {
         startActivity(new Intent(this, AccountActivity.class).putExtra("notifications", true));
     }
 
-    private void showAccountMenu() {
-        android.widget.PopupMenu menu = new android.widget.PopupMenu(this, findViewById(R.id.btnDriverProfile));
-        menu.getMenu().add("My Profile");
-        menu.getMenu().add("Sign out");
-        menu.setOnMenuItemClickListener(item -> {
-            if ("My Profile".contentEquals(item.getTitle())) startActivity(new Intent(this, AccountActivity.class));
-            else AccountActivity.confirmSignOut(this, this::signOut);
-            return true;
-        });
-        menu.show();
-    }
-
     private void refreshShiftUi() {
         boolean active = trip.active();
 
@@ -727,14 +718,18 @@ public class DriverActivity extends AppCompatActivity {
     }
 
     private void signOut() {
+        signOut(this);
+    }
+
+    static void signOut(AppCompatActivity activity) {
         FleetApi.post("/auth/logout", null, null);
-        stopService(new Intent(this, GpsTrackerService.class));
+        activity.stopService(new Intent(activity, GpsTrackerService.class));
         Session.clear();
         ApiClient.getInstance().setAuthToken(null);
 
-        Intent intent = new Intent(this, LoginActivity.class);
+        Intent intent = new Intent(activity, LoginActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
+        activity.startActivity(intent);
     }
 
     private void styleBadge(TextView badge, String status) {

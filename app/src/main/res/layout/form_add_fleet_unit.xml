@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <TextView style="@style/Fleet.AuthLabel"
+        android:layout_marginTop="12dp" android:textSize="10sp" android:textStyle="normal"
+        android:text="UNIT NUMBER" android:labelFor="@id/etFleetUnitNumber" />
+    <EditText android:id="@+id/etFleetUnitNumber" style="@style/Fleet.AuthField"
+        android:paddingStart="12dp" android:paddingEnd="12dp"
+        android:hint="Enter valid unit number" android:inputType="text" android:imeOptions="actionNext" />
+    <TextView android:id="@+id/tvFleetUnitNumberError" style="@style/Fleet.ProfileFieldError" />
+
+    <TextView style="@style/Fleet.AuthLabel"
+        android:layout_marginTop="12dp" android:textSize="10sp" android:textStyle="normal"
+        android:text="PLATE NUMBER" android:labelFor="@id/etFleetPlateNumber" />
+    <EditText android:id="@+id/etFleetPlateNumber" style="@style/Fleet.AuthField"
+        android:paddingStart="12dp" android:paddingEnd="12dp"
+        android:hint="Enter valid plate number" android:inputType="textCapCharacters" android:imeOptions="actionNext" />
+    <TextView android:id="@+id/tvFleetPlateNumberError" style="@style/Fleet.ProfileFieldError" />
+
+    <TextView style="@style/Fleet.AuthLabel"
+        android:layout_marginTop="12dp" android:textSize="10sp" android:textStyle="normal"
+        android:text="VEHICLE MODEL" android:labelFor="@id/etFleetVehicleModel" />
+    <EditText android:id="@+id/etFleetVehicleModel" style="@style/Fleet.AuthField"
+        android:paddingStart="12dp" android:paddingEnd="12dp"
+        android:hint="Enter vehicle model" android:inputType="text" android:imeOptions="actionDone" android:maxLength="80" />
+    <TextView android:id="@+id/tvFleetVehicleModelError" style="@style/Fleet.ProfileFieldError" />
+
+    <TextView android:id="@+id/tvFleetAddError" style="@style/Fleet.ProfileFieldError" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/btnFleetSaveUnit"
+        android:layout_width="match_parent" android:layout_height="48dp"
+        android:layout_marginTop="24dp" android:text="Add Unit" android:textAllCaps="false" />
+</merge>

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/background">
+    <include layout="@layout/view_operator_profile_header" />
+    <View style="@style/Fleet.OperatorProfileDivider" />
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:clipToPadding="false">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingStart="@dimen/space_32" android:paddingEnd="@dimen/space_32"
+            android:paddingTop="28dp" android:paddingBottom="@dimen/space_32">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="154dp" android:orientation="vertical" android:gravity="center"
+                android:background="@drawable/bg_ff_card" android:paddingStart="@dimen/space_12" android:paddingEnd="@dimen/space_12"
+                android:paddingTop="14dp" android:paddingBottom="@dimen/space_12">
+                <ImageView style="@style/Fleet.OperatorProfileAvatar" />
+                <TextView android:id="@+id/tvOperatorProfileName" style="@style/Fleet.OperatorProfileName" />
+                <TextView android:id="@+id/tvProfileRoleBadge" style="@style/Fleet.Caption" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginTop="6dp"
+                    android:gravity="center" android:minHeight="22dp" android:minWidth="90dp"
+                    android:paddingStart="@dimen/space_8" android:paddingEnd="@dimen/space_8" android:background="@drawable/chip_bg"
+                    android:text="@string/operator_profile_badge" android:textColor="@color/primary"
+                    android:textStyle="bold" android:textSize="10sp" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="48dp" android:layout_marginTop="14dp"
+                android:orientation="horizontal" android:gravity="center_vertical">
+                <TextView style="@style/Fleet.Subtitle" android:layout_width="0dp"
+                    android:layout_height="wrap_content" android:layout_weight="1"
+                    android:text="@string/operator_profile_personal_info" android:textSize="14sp"
+                    android:accessibilityHeading="true" />
+                <TextView android:id="@+id/btnOperatorProfileEdit" style="@style/Fleet.AuthLink"
+                    android:text="@string/operator_profile_edit" android:textSize="14sp"
+                    android:minWidth="48dp" android:padding="0dp"
+                    android:textStyle="normal" android:drawableStart="@drawable/ic_operator_profile_edit"
+                    android:drawablePadding="6dp"
+                    android:background="?attr/selectableItemBackgroundBorderless" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:background="@drawable/bg_ff_card"
+                android:paddingStart="@dimen/space_12" android:paddingEnd="@dimen/space_12" android:paddingTop="3dp" android:paddingBottom="3dp">
+                <LinearLayout style="@style/Fleet.OperatorProfileRow">
+                    <TextView style="@style/Fleet.OperatorProfileLabel" android:text="@string/operator_profile_full_name" />
+                    <TextView android:id="@+id/tvOperatorProfileFullName" style="@style/Fleet.OperatorProfileValue" />
+                </LinearLayout>
+                <View style="@style/Fleet.OperatorProfileDivider" />
+                <LinearLayout style="@style/Fleet.OperatorProfileRow">
+                    <TextView style="@style/Fleet.OperatorProfileLabel" android:text="@string/operator_profile_email" />
+                    <TextView android:id="@+id/tvOperatorProfileEmail" style="@style/Fleet.OperatorProfileValue" />
+                </LinearLayout>
+                <View style="@style/Fleet.OperatorProfileDivider" />
+                <LinearLayout style="@style/Fleet.OperatorProfileRow">
+                    <TextView style="@style/Fleet.OperatorProfileLabel" android:text="@string/operator_profile_mobile" />
+                    <TextView android:id="@+id/tvOperatorProfileMobile" style="@style/Fleet.OperatorProfileValue" />
+                </LinearLayout>
+                <View style="@style/Fleet.OperatorProfileDivider" />
+                <LinearLayout style="@style/Fleet.OperatorProfileRow">
+                    <TextView style="@style/Fleet.OperatorProfileLabel" android:text="@string/operator_profile_role" />
+                    <TextView android:id="@+id/tvProfileRole" style="@style/Fleet.OperatorProfileValue"
+                        android:text="@string/operator_profile_role_value" />
+                </LinearLayout>
+            </LinearLayout>
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnOperatorProfileSignOut"
+                style="@style/Fleet.OperatorProfileButton" android:layout_marginTop="30dp"
+                android:text="@string/operator_profile_sign_out" app:backgroundTint="@color/operator_profile_sign_out"
+                app:icon="@drawable/ic_arrow_right" app:iconSize="12dp" app:iconPadding="3dp"
+                app:iconGravity="textEnd" app:iconTint="@color/white" />
+
+            <TextView android:id="@+id/tvOperatorProfileSaved" style="@style/Fleet.Body"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_12" android:padding="@dimen/space_16"
+                android:background="@drawable/bg_ff_card" android:textColor="@color/success"
+                android:text="@string/operator_profile_saved" android:textSize="12sp"
+                android:visibility="gone" android:accessibilityLiveRegion="polite" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

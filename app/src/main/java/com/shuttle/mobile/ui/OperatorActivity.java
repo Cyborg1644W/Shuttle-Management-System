@@ -22,7 +22,6 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -93,6 +92,7 @@ public class OperatorActivity extends AppCompatActivity {
     private final Runnable staffRefresh = new Runnable() {
         @Override public void run() {
             if (currentTab == TAB_WORKERS && staffCall == null && fleetMembership != null && fleetMembership.joined) refreshStaff();
+            refreshVehicleTab();
             if (fleetMembership == null && membershipCall == null) refreshFleetConnection();
             notificationBadge.refresh();
             refreshHandler.postDelayed(this, 10000);
@@ -104,8 +104,8 @@ public class OperatorActivity extends AppCompatActivity {
     private TextView chipAll;
     private TextView chipDrivers;
     private TextView chipOperators;
-    private ImageView tvHeaderAvatar;
     private NotificationBadge notificationBadge;
+    private HeaderActions headerActions;
 
     private static final int TAB_WORKERS = 0;
     private static final int TAB_SCHEDULE = 1;
@@ -115,7 +115,6 @@ public class OperatorActivity extends AppCompatActivity {
     private View pageWorkers;
     private View pageSchedule;
     private View pageDashboard;
-    private FleetStatusPanel fleetStatusPanel;
     private boolean foreground;
     private View pageFleet;
     private ImageView ivNavWorkers;
@@ -142,7 +141,6 @@ public class OperatorActivity extends AppCompatActivity {
         chipAll = findViewById(R.id.chipAll);
         chipDrivers = findViewById(R.id.chipDrivers);
         chipOperators = findViewById(R.id.chipOperators);
-        tvHeaderAvatar = findViewById(R.id.tvHeaderAvatar);
         notificationBadge = new NotificationBadge(findViewById(R.id.viewDot));
         pageWorkers = findViewById(R.id.pageWorkers);
         pageSchedule = findViewById(R.id.pageSchedule);
@@ -173,8 +171,9 @@ public class OperatorActivity extends AppCompatActivity {
             }
         });
 
-        findViewById(R.id.flBell).setOnClickListener(v -> showNotifications());
-        tvHeaderAvatar.setOnClickListener(v -> showAccountMenu());
+        headerActions = new HeaderActions(
+                findViewById(R.id.flBell), this::showNotifications,
+                findViewById(R.id.tvHeaderAvatar), () -> startActivity(new Intent(this, ProfileDetailsActivity.class)));
 
         navDashboard.setOnClickListener(v -> showTab(TAB_DASHBOARD));
         navFleet.setOnClickListener(v -> showTab(TAB_FLEET));
@@ -191,10 +190,10 @@ public class OperatorActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (headerActions != null) headerActions.clearSelection();
         if (!Session.isSignedIn() || btnFleetConnection == null) return;
         foreground = true;
-        if (fleetStatusPanel != null) fleetStatusPanel.visible(currentTab == TAB_DASHBOARD);
-        tvHeaderAvatar.setContentDescription("Account menu for " + Session.getName());
+        refreshVehicleTab();
         refreshFleetConnection();
         notificationBadge.refresh();
         refreshHandler.removeCallbacks(staffRefresh);
@@ -207,15 +206,10 @@ public class OperatorActivity extends AppCompatActivity {
         if (membershipCall != null) membershipCall.cancel();
         if (staffCall != null) staffCall.cancel();
         membershipCall = staffCall = null;
-        if (fleetStatusPanel != null) fleetStatusPanel.visible(false);
+        Dashboard.pause(pageDashboard);
         if (notificationBadge != null) notificationBadge.pause();
         refreshHandler.removeCallbacks(staffRefresh);
         super.onPause();
-    }
-
-    @Override protected void onDestroy() {
-        if (fleetStatusPanel != null) fleetStatusPanel.destroy();
-        super.onDestroy();
     }
 
     private void showFleetConnection() {
@@ -325,21 +319,18 @@ public class OperatorActivity extends AppCompatActivity {
         if (tab == TAB_DASHBOARD && pageDashboard == null) {
             ViewGroup parent = (ViewGroup) pageSchedule.getParent();
             pageDashboard = addPage(Dashboard.create(this, parent));
-            fleetStatusPanel = new FleetStatusPanel(this, pageDashboard);
             pageDashboard.findViewById(R.id.btnDashboardViewFleet).setOnClickListener(v -> showTab(TAB_FLEET));
         }
-        boolean fleetCreated = false;
         if (tab == TAB_FLEET && pageFleet == null) {
             ViewGroup parent = (ViewGroup) pageSchedule.getParent();
             pageFleet = addPage(Fleet.create(this, parent));
-            fleetCreated = true;
         }
 
         pageWorkers.setVisibility(tab == TAB_WORKERS ? View.VISIBLE : View.GONE);
         pageSchedule.setVisibility(tab == TAB_SCHEDULE ? View.VISIBLE : View.GONE);
         if (pageDashboard != null) {
             pageDashboard.setVisibility(tab == TAB_DASHBOARD ? View.VISIBLE : View.GONE);
-            fleetStatusPanel.visible(foreground && tab == TAB_DASHBOARD);
+            if (tab != TAB_DASHBOARD) Dashboard.pause(pageDashboard);
         }
         if (pageFleet != null) {
             pageFleet.setVisibility(tab == TAB_FLEET ? View.VISIBLE : View.GONE);
@@ -351,9 +342,14 @@ public class OperatorActivity extends AppCompatActivity {
         styleNav(ivNavSchedule, tvNavSchedule, tab == TAB_SCHEDULE);
         styleNavGroup(navDashboard, tab == TAB_DASHBOARD);
         styleNavGroup(navFleet, tab == TAB_FLEET);
-        if (tab == TAB_FLEET && !fleetCreated) Fleet.refresh(pageFleet);
+        if (foreground) refreshVehicleTab();
         if (tab == TAB_SCHEDULE) SchedulePage.refresh(pageSchedule);
         if (tab == TAB_WORKERS && foreground && fleetMembership != null && fleetMembership.joined) refreshStaff();
+    }
+
+    private void refreshVehicleTab() {
+        if (currentTab == TAB_DASHBOARD) Dashboard.refresh(pageDashboard);
+        else if (currentTab == TAB_FLEET) Fleet.refresh(pageFleet);
     }
 
     private View addPage(View page) {
@@ -690,31 +686,18 @@ public class OperatorActivity extends AppCompatActivity {
         startActivity(new Intent(this, AccountActivity.class).putExtra("notifications", true));
     }
 
-    private void showAccountMenu() {
-        PopupMenu menu = new PopupMenu(this, tvHeaderAvatar);
-        menu.getMenu().add("My Profile");
-        menu.getMenu().add("Sign out");
-
-        menu.setOnMenuItemClickListener(item -> {
-            if (item.getTitle().toString().equals("Sign out")) {
-                AccountActivity.confirmSignOut(this, this::signOut);
-            } else {
-                startActivity(new Intent(this, AccountActivity.class));
-            }
-            return true;
-        });
-
-        menu.show();
-    }
-
     private void signOut() {
         refreshHandler.removeCallbacks(staffRefresh);
+        signOut(this);
+    }
+
+    static void signOut(AppCompatActivity activity) {
         FleetApi.post("/auth/logout", null, null);
         Session.clear();
         ApiClient.getInstance().setAuthToken(null);
-        Intent intent = new Intent(this, LoginActivity.class);
+        Intent intent = new Intent(activity, LoginActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
+        activity.startActivity(intent);
     }
 
     private void styleBadge(TextView badge, String status) {

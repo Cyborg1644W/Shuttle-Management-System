@@ -3,7 +3,9 @@ package com.shuttle.server.service;
 import com.shuttle.server.ApiException;
 import com.shuttle.server.Log;
 import com.shuttle.server.Repositories;
+import com.shuttle.common.Driver;
 import com.shuttle.common.ShiftRecord;
+import com.shuttle.common.Worker;
 import com.shuttle.common.ValidationUtil;
 import com.shuttle.server.Csv;
 
@@ -40,6 +42,7 @@ public class TrackingService {
 
     private static final double MAX_SPEED_KMH = 160.0;
     private static final long MAX_FUTURE_MS = 5 * 60 * 1000L;
+    private static final long LIVE_FIX_MAX_AGE_MS = 30_000L;
 
     private static final Map<String, Position> positions = new ConcurrentHashMap<>();
 
@@ -48,21 +51,32 @@ public class TrackingService {
         accept(shuttleId, lat, lng, speedMps, deviceTimeMillis, "", Double.NaN);
     }
 
-    public static boolean report(String shuttleId, Map<String, Object> body) {
+    public static boolean report(Worker reporter, String shuttleId, Map<String, Object> body) {
+        if (!(reporter instanceof Driver)) {
+            throw new ApiException(403, "Only the shift driver can report a live shuttle location");
+        }
+        ShiftRecord shift = Repositories.shifts().findActiveByShuttleId(shuttleId).orElse(null);
+        // A queued report for a finished shift can be dropped by the client.
+        if (shift == null) return false;
+        if (!reporter.getEmployeeID().equals(shift.getDriverId())) {
+            throw new ApiException(403, "This shuttle is in service with a different driver");
+        }
+        String reportedShift = Csv.str(body, "shiftId");
+        if (!reportedShift.isEmpty() && !reportedShift.equals(shift.getShiftId())) return false;
+
         double lat = number(body, "latitude", Double.NaN);
         double lon = number(body, "longitude", Double.NaN);
         if (!ValidationUtil.isTrackingFix(lat, lon)) throw new ApiException(400, "Invalid GPS coordinates");
-        long time = 0;
-        if (body.containsKey("timestamp")) {
-            try {
-                time = Long.parseLong(Csv.str(body, "timestamp").trim());
-            } catch (NumberFormatException invalid) {
-                throw new ApiException(400, "Invalid GPS timestamp");
-            }
-            if (time <= 0) throw new ApiException(400, "Invalid GPS timestamp");
+        long time;
+        try {
+            time = Long.parseLong(Csv.str(body, "timestamp").trim());
+        } catch (NumberFormatException invalid) {
+            throw new ApiException(400, "Invalid GPS timestamp");
         }
-        return report(shuttleId, lat, lon, number(body, "speed", 0), time,
-                Csv.str(body, "shiftId"), number(body, "bearing", Double.NaN));
+        if (time <= 0) throw new ApiException(400, "Invalid GPS timestamp");
+        if (time < shift.getStartTime()) return false;
+        return accept(shuttleId, lat, lon, number(body, "speed", 0), time,
+                shift.getShiftId(), number(body, "bearing", Double.NaN));
     }
 
     private static double number(Map<String, Object> body, String key, double fallback) {
@@ -74,26 +88,6 @@ public class TrackingService {
             // Return the same client error for malformed and non-finite values.
         }
         throw new ApiException(400, "Invalid GPS " + key);
-    }
-
-    public static boolean report(String shuttleId, double lat, double lon, double speed, long time,
-                              String reportedShift, double bearing) {
-        String shiftId = "";
-        if (!reportedShift.isEmpty()) {
-            ShiftRecord shift = Repositories.shifts().findById(reportedShift).orElse(null);
-            if (shift == null || shift.getEndTime() != 0 || !shuttleId.equals(shift.getShuttleId())
-                    || (time > 0 && time < shift.getStartTime())) return false;
-            shiftId = reportedShift;
-        } else {
-            for (ShiftRecord shift : Repositories.shifts().findAllActive()) {
-                if (shuttleId.equals(shift.getShuttleId())) {
-                    if (time > 0 && time < shift.getStartTime()) return false;
-                    shiftId = shift.getShiftId();
-                    break;
-                }
-            }
-        }
-        return accept(shuttleId, lat, lon, speed, time, shiftId, bearing);
     }
 
     private static synchronized boolean accept(String shuttleId, double lat, double lng, double speedMps,
@@ -171,6 +165,13 @@ public class TrackingService {
 
     public static Position get(String shuttleId) {
         return positions.get(shuttleId);
+    }
+
+    public static long liveMillisRemaining(Position p, ShiftRecord shift, long now) {
+        if (p == null || shift == null || !shift.getShiftId().equals(p.shiftId)
+                || p.deviceTime < shift.getStartTime()) return 0;
+        long age = Math.max(now - p.deviceTime, now - p.receivedAt);
+        return Math.max(0, LIVE_FIX_MAX_AGE_MS - age);
     }
 
     public static String getLocation(String shuttleId) {

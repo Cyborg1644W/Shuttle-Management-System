@@ -37,7 +37,7 @@ public class LocationHandler extends BaseHandler {
         }
 
         TerminalService.requireShuttle(me, shuttleId);
-        boolean accepted = TrackingService.report(shuttleId, r.body);
+        boolean accepted = TrackingService.report(me, shuttleId, r.body);
         return ok(Csv.obj("status", accepted ? "Location updated" : "Location already superseded"));
     }
 }

@@ -44,7 +44,13 @@
             android:name="com.shuttle.mobile.ui.DriverActivity"
             android:exported="false" />
         <activity
+            android:name="com.shuttle.mobile.ui.ProfileDetailsActivity"
+            android:exported="false" />
+        <activity
             android:name="com.shuttle.mobile.ui.OperatorActivity"
+            android:exported="false" />
+        <activity
+            android:name="com.shuttle.mobile.ui.ShuttleLocationActivity"
             android:exported="false" />
         <activity
             android:name="com.shuttle.mobile.ui.ShiftSummaryActivity"

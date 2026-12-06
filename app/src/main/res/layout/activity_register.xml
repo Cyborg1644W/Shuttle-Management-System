@@ -39,8 +39,14 @@
                     </LinearLayout>
                     <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right" android:contentDescription="@null" />
                 </LinearLayout>
-                <TextView android:id="@+id/tvGoLoginChoose" style="@style/Fleet.AuthLink"
-                    android:layout_gravity="center_horizontal" android:layout_marginTop="16dp" android:text="Already have an account? Sign in" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp" android:gravity="center" android:orientation="horizontal">
+                    <TextView style="@style/Fleet.Caption" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:text="@string/register_sign_in_prompt"
+                        android:textColor="@color/text_primary" android:textStyle="normal" />
+                    <TextView android:id="@+id/tvGoLoginChoose" style="@style/Fleet.AuthLink"
+                        android:layout_marginStart="3dp" android:padding="0dp" android:text="@string/sign_in" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout android:id="@+id/layoutForm" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="vertical" android:visibility="gone">
@@ -106,8 +112,14 @@
                     android:textColor="@color/danger" android:textSize="12sp" android:accessibilityLiveRegion="polite" android:visibility="gone" />
                 <com.google.android.material.button.MaterialButton android:id="@+id/btnRegister" style="@style/Fleet.AuthButton"
                     android:text="@string/create_account" app:icon="@drawable/ic_arrow_right" app:iconGravity="textEnd" app:iconPadding="8dp" />
-                <TextView android:id="@+id/tvGoLogin" style="@style/Fleet.AuthLink" android:layout_gravity="center_horizontal"
-                    android:text="Already have an account? Sign in" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center" android:orientation="horizontal">
+                    <TextView style="@style/Fleet.Caption" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:text="@string/register_sign_in_prompt"
+                        android:textColor="@color/text_primary" android:textStyle="normal" />
+                    <TextView android:id="@+id/tvGoLogin" style="@style/Fleet.AuthLink"
+                        android:layout_marginStart="3dp" android:padding="0dp" android:text="@string/sign_in" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
