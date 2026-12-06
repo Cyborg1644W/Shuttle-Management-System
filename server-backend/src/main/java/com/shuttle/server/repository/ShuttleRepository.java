@@ -29,7 +29,7 @@ public class ShuttleRepository {
             List.of("shuttleId", "plateNumber", "capacity", "currentStatus", "vehicleModel");
     public static final List<String> REQUIRED_HEADER = HEADER.subList(0, HEADER.size() - 1);
 
-    // Allowed values of currentStatus
+    // Legacy CSV values remain readable. The operational API derives status from shifts.
     public static final String STATUS_AVAILABLE = "AVAILABLE";
     public static final String STATUS_IN_SERVICE = "IN_SERVICE";
     public static final String STATUS_MAINTENANCE = "MAINTENANCE";
@@ -153,26 +153,6 @@ public class ShuttleRepository {
             lock.writeLock().unlock();
         }
     }
-    public Optional<ShuttleUnit> updateStatus(String shuttleId, String newStatus) throws IOException {
-        String status = normaliseStatus(newStatus);
-        lock.writeLock().lock();
-        try {
-            ShuttleUnit current = byId.get(shuttleId);
-            if (current == null) {
-                return Optional.empty();
-            }
-            ShuttleUnit updated = copyOf(current);
-            updated.setCurrentStatus(status);
-            Map<String, ShuttleUnit> next = new LinkedHashMap<>(byId);
-            next.put(shuttleId, updated);
-            persist(next);
-            byId = next;
-            return Optional.of(copyOf(updated));
-        } finally {
-            lock.writeLock().unlock();
-        }
-    }
-
     public boolean deleteShuttle(String shuttleId) throws IOException {
         lock.writeLock().lock();
         try {

@@ -8,6 +8,8 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.annotation.DrawableRes;
+
 import com.shuttle.mobile.R;
 
 import java.util.regex.Pattern;
@@ -45,13 +47,18 @@ public class FieldUi {
     }
 
     static void bindPasswordToggle(EditText field, ImageView toggle, String showLabel, String hideLabel) {
+        bindPasswordToggle(field, toggle, showLabel, hideLabel, R.drawable.ic_eye, R.drawable.ic_eye_off);
+    }
+
+    static void bindPasswordToggle(EditText field, ImageView toggle, String showLabel, String hideLabel,
+                                   @DrawableRes int hiddenIcon, @DrawableRes int visibleIcon) {
         toggle.setOnClickListener(view -> {
             int start = Math.max(0, field.getSelectionStart());
             int end = Math.max(0, field.getSelectionEnd());
             boolean show = field.getTransformationMethod() instanceof PasswordTransformationMethod;
             field.setTransformationMethod(show ? null : PasswordTransformationMethod.getInstance());
             field.setSelection(Math.min(start, field.length()), Math.min(end, field.length()));
-            toggle.setImageResource(show ? R.drawable.ic_eye_off : R.drawable.ic_eye);
+            toggle.setImageResource(show ? visibleIcon : hiddenIcon);
             toggle.setContentDescription(show ? hideLabel : showLabel);
         });
     }

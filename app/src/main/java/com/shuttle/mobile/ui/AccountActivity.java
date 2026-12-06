@@ -2,13 +2,11 @@ package com.shuttle.mobile.ui;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.Gravity;
+import android.text.InputType;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.shuttle.common.Role;
 import com.shuttle.mobile.R;
@@ -16,12 +14,14 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.function.ToIntFunction;
+import java.util.regex.Pattern;
 
-/** Shared profile and assignment notifications. */
+/** Profile editing and assignment notifications for both roles. */
 public final class AccountActivity extends AppCompatActivity {
+    private static final Pattern PHILIPPINE_MOBILE = Pattern.compile("(?:0|\\+63)9[0-9]{9}");
+
     private EditText firstName, lastName, email, phone;
-    private TextView firstNameMessage, lastNameMessage, emailMessage, error;
-    private boolean editing;
+    private TextView firstNameMessage, lastNameMessage, emailMessage, phoneMessage, error;
     private boolean validationStarted;
     private boolean saving;
     private NotificationsPage notificationsPage;
@@ -39,83 +39,42 @@ public final class AccountActivity extends AppCompatActivity {
             notificationsPage = new NotificationsPage(this);
             return;
         }
-        setContentView(R.layout.activity_account);
+        setContentView(R.layout.activity_edit_operator_profile);
         findViewById(R.id.btnAccountBack).setOnClickListener(v -> onBackPressed());
         firstName = findViewById(R.id.etAccountFirstName);
         lastName = findViewById(R.id.etAccountLastName);
         email = findViewById(R.id.etAccountEmail);
         phone = findViewById(R.id.etAccountPhone);
+        // Keep the phone keypad while preserving pasted text for validation.
+        phone.setRawInputType(InputType.TYPE_CLASS_PHONE);
         firstNameMessage = findViewById(R.id.tvAccountFirstNameError);
         lastNameMessage = findViewById(R.id.tvAccountLastNameError);
         emailMessage = findViewById(R.id.tvAccountEmailError);
+        phoneMessage = findViewById(R.id.tvAccountPhoneError);
         error = findViewById(R.id.tvAccountError);
         watchProfileField(firstName, firstNameMessage, AccountActivity::firstNameError);
         watchProfileField(lastName, lastNameMessage, AccountActivity::lastNameError);
         watchProfileField(email, emailMessage, AccountActivity::emailError);
-        findViewById(R.id.btnAccountEdit).setOnClickListener(v -> setEditing(true));
-        findViewById(R.id.btnAccountCancel).setOnClickListener(v -> { fill(); setEditing(false); });
+        watchProfileField(phone, phoneMessage, AccountActivity::phoneError);
         findViewById(R.id.btnAccountSave).setOnClickListener(v -> save());
-        findViewById(R.id.tvAccountSaved).setOnClickListener(v -> v.setVisibility(View.GONE));
-        fill();
-        setEditing(false);
+        ((TextView) findViewById(R.id.tvAccountTitle)).setText(R.string.operator_profile_title_edit);
+        fillForm(currentName());
     }
 
-    private String roleName() { return Session.getRole() == Role.OPERATOR ? "Operator" : "Driver"; }
+    private String currentName() {
+        return Session.getName() == null ? "" : Session.getName().trim();
+    }
 
-    private void fill() {
-        String name = Session.getName() == null ? "" : Session.getName().trim();
+    private void fillForm(String name) {
         ((TextView) findViewById(R.id.tvAccountName)).setText(name);
-        ((TextView) findViewById(R.id.tvAccountRole)).setText("Fleet " + roleName());
-        ((TextView) findViewById(R.id.tvAccountFormRole)).setText(roleName());
+        ((TextView) findViewById(R.id.tvAccountFormRole)).setText(Session.getRole() == Role.DRIVER
+                ? R.string.driver_profile_role_value : R.string.operator_profile_role_value);
         // Keep every part of a stored name; an unchanged edit round-trips the original full name.
         int split = name.lastIndexOf(' ');
         firstName.setText(split < 0 ? name : name.substring(0, split));
         lastName.setText(split < 0 ? "" : name.substring(split + 1));
         email.setText(Session.getEmail());
         phone.setText(Session.getPhone());
-        LinearLayout rows = findViewById(R.id.layoutProfileRows);
-        rows.removeAllViews();
-        informationRow(rows, "Full Name", name);
-        informationRow(rows, "Email Address", Session.getEmail());
-        informationRow(rows, "Mobile Number", Session.getPhone());
-        informationRow(rows, "Account ID", Session.getEmployeeId());
-        ((TextView) findViewById(R.id.tvAccountFormId)).setText(Session.getEmployeeId());
-        informationRow(rows, "Account Role", roleName());
-    }
-
-    private void informationRow(LinearLayout parent, String label, String value) {
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(12), 0, dp(12));
-        TextView caption = new TextView(this);
-        caption.setText(label);
-        caption.setTextSize(13);
-        caption.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
-        row.addView(caption, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView text = new TextView(this);
-        text.setText(value == null || value.isEmpty() ? "Not provided" : value);
-        text.setTextSize(14);
-        text.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
-        text.setGravity(Gravity.END);
-        row.addView(text, new LinearLayout.LayoutParams(0, -2, 1.5f));
-        parent.addView(row);
-    }
-
-    private void setEditing(boolean value) {
-        editing = value;
-        validationStarted = false;
-        showFieldError(firstName, firstNameMessage, 0);
-        showFieldError(lastName, lastNameMessage, 0);
-        showFieldError(email, emailMessage, 0);
-        ((TextView) findViewById(R.id.tvAccountTitle)).setText(value ? "Edit Profile" : "Profile Details");
-        findViewById(R.id.layoutProfileDetails).setVisibility(value ? View.GONE : View.VISIBLE);
-        findViewById(R.id.layoutProfileIdentity).setVisibility(value ? View.GONE : View.VISIBLE);
-        findViewById(R.id.layoutProfileForm).setVisibility(value ? View.VISIBLE : View.GONE);
-        error.setVisibility(View.GONE);
-        if (value) {
-            findViewById(R.id.tvAccountSaved).setVisibility(View.GONE);
-            firstName.requestFocus();
-        }
     }
 
     private void watchProfileField(EditText field, TextView message, ToIntFunction<String> validate) {
@@ -141,6 +100,10 @@ public final class AccountActivity extends AppCompatActivity {
         return FieldUi.isGmailAddress(value) ? 0 : R.string.profile_email_invalid;
     }
 
+    private static int phoneError(String value) {
+        return value.isEmpty() || PHILIPPINE_MOBILE.matcher(value).matches() ? 0 : R.string.profile_phone_invalid;
+    }
+
     private void save() {
         if (saving) return;
         validationStarted = true;
@@ -151,45 +114,41 @@ public final class AccountActivity extends AppCompatActivity {
         boolean firstValid = showFieldError(firstName, firstNameMessage, firstNameError(first));
         boolean lastValid = showFieldError(lastName, lastNameMessage, lastNameError(last));
         boolean emailValid = showFieldError(email, emailMessage, emailError(e));
-        if (!firstValid || !lastValid || !emailValid) return;
-        String n = first + " " + last;
         String p = phone.getText().toString().trim();
+        boolean phoneValid = showFieldError(phone, phoneMessage, phoneError(p));
+        if (!firstValid || !lastValid || !emailValid || !phoneValid) return;
+        String n = first + " " + last;
         JSONObject body = new JSONObject();
         try { body.put("fullName", n).put("email", e).put("phone", p); }
         catch (JSONException impossible) { throw new IllegalStateException(impossible); }
         String token = Session.getToken();
         String id = Session.getEmployeeId();
         Role role = Session.getRole();
-        saving = true;
-        findViewById(R.id.btnAccountSave).setEnabled(false);
-        findViewById(R.id.btnAccountCancel).setEnabled(false);
+        setSaving(true);
         FleetApi.put("/workers/" + FleetApi.encode(id), body, new FleetApi.Callback() {
             private boolean active() {
                 return !isFinishing() && !isDestroyed() && java.util.Objects.equals(token, Session.getToken());
             }
-            private void complete() {
-                saving = false;
-                findViewById(R.id.btnAccountSave).setEnabled(true);
-                findViewById(R.id.btnAccountCancel).setEnabled(true);
-            }
             @Override public void onSuccess(JSONObject result) {
                 if (!active()) return;
-                complete();
+                setSaving(false);
                 Session.start(token, id, result.optString("fullName", n),
                         result.optString("email", e), result.optString("phone", p), role);
-                fill();
-                setEditing(false);
-                findViewById(R.id.tvAccountSaved).setVisibility(View.VISIBLE);
-                android.view.inputmethod.InputMethodManager keyboard =
-                        (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
-                if (keyboard != null) keyboard.hideSoftInputFromWindow(firstName.getWindowToken(), 0);
+                setResult(RESULT_OK);
+                finish();
             }
+
             @Override public void onError(int status, String message) {
                 if (!active()) return;
-                complete();
+                setSaving(false);
                 showError(message);
             }
         });
+    }
+
+    private void setSaving(boolean value) {
+        saving = value;
+        findViewById(R.id.btnAccountSave).setEnabled(!value);
     }
 
     @Override protected void onResume() {
@@ -216,9 +175,7 @@ public final class AccountActivity extends AppCompatActivity {
     }
 
     private void showError(String message) { error.setText(message); error.setVisibility(View.VISIBLE); }
-    private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
     @Override public void onBackPressed() {
-        if (saving) return;
-        if (editing) { fill(); setEditing(false); } else super.onBackPressed();
+        if (!saving) super.onBackPressed();
     }
 }

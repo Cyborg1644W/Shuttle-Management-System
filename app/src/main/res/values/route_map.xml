@@ -20,7 +20,7 @@
     <string name="route_enable_location">Turn on device location</string>
     <string name="route_status_action">%1$s · %2$s</string>
     <string name="route_empty_summary">No GPS points recorded</string>
-    <string name="route_live_title">Live Route</string>
+    <string name="route_live_title">Live Location</string>
     <string name="route_duration">Duration</string>
     <string name="route_speed">Speed</string>
     <string name="route_avg_speed">Avg speed</string>

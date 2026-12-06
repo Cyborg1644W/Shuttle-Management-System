@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ImageButton xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Fleet.HeaderAction"
+    android:layout_marginStart="8dp"
+    android:padding="11dp"
+    android:scaleType="fitCenter"
+    android:src="@drawable/ic_profile_outline"
+    android:contentDescription="@string/profile_details_title"
+    app:tint="@color/header_action_icon" />

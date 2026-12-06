@@ -55,6 +55,10 @@ public class ShuttleLocationHandler extends BaseHandler {
             if (r.is("GET")) {
                 return ok(FleetService.get(id));
             }
+            if (r.is("PUT")) {
+                r.requireOperator();
+                throw new ApiException(405, "Vehicle updates are unavailable. Shuttle status follows its active shift.");
+            }
             if (r.is("DELETE")) {
                 r.requireOperator();
                 FleetService.remove(id);
@@ -67,11 +71,11 @@ public class ShuttleLocationHandler extends BaseHandler {
             if (me instanceof Driver && !id.equalsIgnoreCase(nz(((Driver) me).getAssignedShuttleId()))) {
                 throw new ApiException(403, "You can only report the position of your own vehicle");
             }
-            boolean accepted = TrackingService.report(id, r.body);
+            boolean accepted = TrackingService.report(me, id, r.body);
             return ok(Csv.obj("status", accepted ? "Location updated" : "Location already superseded"));
         } else if (action.equals("status") && r.is("PUT")) {
             r.requireOperator();
-            return ok(FleetService.toRow(FleetService.setStatus(id, str(r.body, "status"))));
+            throw new ApiException(405, "Shuttle status follows its active shift");
         }
 
         throw new ApiException(404, "Endpoint Not Found");

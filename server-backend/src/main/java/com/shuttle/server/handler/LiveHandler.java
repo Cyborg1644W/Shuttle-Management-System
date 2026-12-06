@@ -46,9 +46,10 @@ public class LiveHandler extends BaseHandler {
             if (!TerminalService.canAccessShuttle(r.worker(), s.getShuttleId())) {
                 continue;
             }
-            boolean inService = ShuttleRepository.STATUS_IN_SERVICE.equals(s.getCurrentStatus());
-            if (TrackingService.get(s.getShuttleId()) != null && (all || inService)) {
-                out.add(FleetService.toRow(s));
+            Map<String, Object> row = FleetService.toRow(s);
+            if (!"".equals(row.get("positionTime"))
+                    && (all || ShuttleRepository.STATUS_IN_SERVICE.equals(row.get("status")))) {
+                out.add(row);
             }
         }
         return ok(out);
@@ -61,12 +62,11 @@ public class LiveHandler extends BaseHandler {
                 "terminal", terminal.get("terminalName"), "terminalLatitude", terminal.get("terminalLatitude"),
                 "terminalLongitude", terminal.get("terminalLongitude"), "shiftId", "", "shuttleId", "",
                 "plateNumber", "", "driverName", "", "positionTime", "", "speedKmh", "", "bearing", "", "trail", "");
-        int total = 0, available = 0, operating = 0;
+        int total = 0, operating = 0;
         for (ShuttleUnit unit : Repositories.shuttles().getAllShuttles()) {
             if (!TerminalService.canAccessShuttle(operator, unit.getShuttleId())) continue;
             total++;
-            if (ShuttleRepository.STATUS_AVAILABLE.equals(unit.getCurrentStatus())) available++;
-            if (ShuttleRepository.STATUS_IN_SERVICE.equals(unit.getCurrentStatus())) operating++;
+            if (ShuttleRepository.STATUS_IN_SERVICE.equals(FleetService.operationalStatus(unit.getShuttleId()))) operating++;
         }
         int onDuty = 0;
         for (Worker worker : Repositories.workers().getAllWorkers()) {
@@ -75,7 +75,7 @@ public class LiveHandler extends BaseHandler {
         }
         header.put("driversActive", onDuty);
         header.put("totalUnits", total);
-        header.put("availableUnits", available);
+        header.put("availableUnits", total - operating);
         header.put("operatingUnits", operating);
         List<Map<String, Object>> rows = new ArrayList<>();
         rows.add(header);

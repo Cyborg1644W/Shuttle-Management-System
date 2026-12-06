@@ -279,6 +279,87 @@ class FleetInvitationTests(unittest.TestCase):
         self.assertEqual(self.request("GET", "/shift?driverId=" + d["employeeId"], b), [])
         self.assertEqual(len(self.request("GET", "/shift", d)), 1)
 
+    def test_shuttle_status_and_current_fix_are_scoped_to_active_shift(self):
+        operator, outside, driver, _ = self.linked_fleets()
+        for unit in ("LEGACY-1", "LEGACY-2"):
+            self.shuttle(operator, unit)
+        self.stop_server()
+        table = self.workdir / "data" / "shuttles.txt"
+        source = list(csv.DictReader(io.StringIO(table.read_text(encoding="utf-8"))))
+        source[0]["currentStatus"], source[1]["currentStatus"] = "MAINTENANCE", "OFFLINE"
+        with table.open("w", encoding="utf-8", newline="") as output:
+            writer = csv.DictWriter(output, fieldnames=list(source[0]), lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(source)
+        legacy_units = table.read_bytes()
+        self.restart_server()
+
+        unit_path = "/shuttles/LEGACY-1"
+        def status(expected, active, fix=False):
+            rows = self.request("GET", "/shuttles", operator)
+            self.assertEqual({r["shuttleId"]: r["status"] for r in rows},
+                             {"LEGACY-1": expected, "LEGACY-2": "AVAILABLE"})
+            summary = self.one(self.request("GET", "/dashboard", operator))
+            self.assertEqual((int(summary["activeUnits"]), int(summary["inactiveUnits"])),
+                             (active, 2 - active))
+            unit = self.one(self.request("GET", unit_path, operator))
+            self.assertEqual(unit["status"], expected)
+            self.assertEqual(bool(unit["positionTime"]), fix)
+            self.assertEqual(bool(unit["latitude"]), fix)
+            return unit
+
+        self.request("GET", unit_path, outside, expected=403)
+        self.request("POST", "/shift/start", driver, {}, expected=409)
+        status("AVAILABLE", 0)
+        self.request("PUT", unit_path + "/status", operator, {"status": "IN_SERVICE"}, expected=405)
+        self.request("PUT", unit_path, operator, {"currentStatus": "OFFLINE"}, expected=405)
+        self.request("POST", "/shuttles", operator,
+                     {"shuttleId": "BAD", "plateNumber": "BAD", "capacity": 12, "status": "OFFLINE"},
+                     expected=400)
+        self.request("PUT", f"/workers/{driver['employeeId']}/assign", operator, {"shuttleId": "LEGACY-1"})
+        self.request("POST", "/scheduled-shifts", operator, {
+            "employeeId": driver["employeeId"], "shuttleId": "LEGACY-1",
+            "shiftDate": (date.today() + timedelta(days=2)).isoformat(), "startTime": "08:00", "endTime": "09:00",
+        }, expected=201)
+        status("AVAILABLE", 0)
+
+        started = self.one(self.request("POST", "/shift/start", driver, {}, expected=201))
+        shift_id = started["shiftId"]
+        self.assertEqual(status("IN_SERVICE", 1)["shiftId"], shift_id)
+        self.request("POST", "/shift/start", driver, {}, expected=409)
+        self.request("POST", "/shift/end", driver, {"shiftId": "missing"}, expected=404)
+        self.request("PUT", unit_path + "/status", operator, {"status": "AVAILABLE"}, expected=405)
+        status("IN_SERVICE", 1)
+
+        # Reload an existing, long-running shift so delayed GPS can be tested without waiting.
+        self.stop_server()
+        shifts = self.workdir / "data" / "shifts.txt"
+        with shifts.open(encoding="utf-8", newline="") as input_file:
+            shift_rows = list(csv.DictReader(input_file))
+        shift_rows[0]["startTime"] = str(int(time.time() * 1000) - 45_000)
+        with shifts.open("w", encoding="utf-8", newline="") as output:
+            writer = csv.DictWriter(output, fieldnames=list(shift_rows[0]), lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(shift_rows)
+        self.restart_server()
+
+        coordinates = {"shiftId": shift_id, "latitude": 14.5, "longitude": 121.0}
+        self.request("POST", unit_path + "/location", operator,
+                     {**coordinates, "timestamp": int(time.time() * 1000)}, expected=403)
+        self.request("POST", unit_path + "/location", driver,
+                     {**coordinates, "timestamp": int(time.time() * 1000) - 35_000})
+        status("IN_SERVICE", 1)
+        measured = int(time.time() * 1000)
+        self.request("POST", unit_path + "/location", driver, {**coordinates, "timestamp": measured})
+        live = status("IN_SERVICE", 1, fix=True)
+        self.assertEqual(int(live["positionTime"]), measured)
+        self.assertGreater(int(live["positionTtlMillis"]), 0)
+        self.assertNotIn("trail", live)
+        self.request("POST", "/shift/end", driver, {"shiftId": shift_id})
+        self.request("POST", unit_path + "/location", driver, {**coordinates, "timestamp": measured + 1})
+        status("AVAILABLE", 0)
+        self.assertEqual(table.read_bytes(), legacy_units)
+
     def test_operator_fleet_snapshot_and_delta_follow_shift_lifecycle(self):
         a, b = self.users["operator_a"], self.users["operator_b"]
         d = self.users["driver_a"]
@@ -367,7 +448,7 @@ class FleetInvitationTests(unittest.TestCase):
         self.shuttle(op, "MAP-1")
         self.request("PUT", f"/workers/{driver['employeeId']}/assign", op, {"shuttleId": "MAP-1"})
         data = self.workdir / "data"
-        # A write failure before the journal is published must leave all three tables unchanged.
+        # A write failure before the journal is published must leave the shift and worker unchanged.
         def block(name):
             folder = data / name
             folder.mkdir()
@@ -378,8 +459,12 @@ class FleetInvitationTests(unittest.TestCase):
         shutil.rmtree(blocked)
         self.assertEqual(len(self.request("GET", "/live/fleet", op)), 1)
         shift = self.one(self.request("POST", "/shift/start", driver, {}, expected=201))
+        blocked = block("pending-tables.properties.tmp")
+        self.request("POST", "/shift/end", driver, {"shiftId": shift["shiftId"]}, expected=503)
+        shutil.rmtree(blocked)
+        self.assertEqual(self.one(self.request("GET", "/shuttles/MAP-1", op))["status"], "IN_SERVICE")
         # After journal publication a reader must wait for recovery or get a retryable error.
-        blocked = block("shuttles.txt.tmp")
+        blocked = block("shifts.txt.tmp")
         self.request("POST", "/shift/end", driver, {"shiftId": shift["shiftId"]}, expected=503)
         self.request("GET", "/live/fleet", op, expected=503)
         shutil.rmtree(blocked)

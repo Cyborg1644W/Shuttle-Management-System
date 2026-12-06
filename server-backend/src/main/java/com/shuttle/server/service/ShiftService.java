@@ -3,14 +3,12 @@ package com.shuttle.server.service;
 import com.shuttle.common.Driver;
 import com.shuttle.common.Role;
 import com.shuttle.common.ShiftRecord;
-import com.shuttle.common.ShuttleUnit;
 import com.shuttle.common.Worker;
 import com.shuttle.server.ApiException;
 import com.shuttle.server.Csv;
 import com.shuttle.server.Log;
 import com.shuttle.server.Repositories;
 import com.shuttle.server.repository.ShiftRepository;
-import com.shuttle.server.repository.ShuttleRepository;
 import com.shuttle.server.repository.WorkerRepository;
 
 import java.io.IOException;
@@ -42,16 +40,11 @@ public class ShiftService {
                 throw new ApiException(409, "No vehicle assigned yet. Ask an operator to assign one.");
             }
             TerminalService.requireShuttle(driver, shuttleId);
-            ShuttleUnit shuttle = Repositories.shuttles().findById(shuttleId)
-                    .orElseThrow(() -> new ApiException(409, "Your assigned vehicle no longer exists"));
-            if (ShuttleRepository.STATUS_MAINTENANCE.equals(shuttle.getCurrentStatus())
-                    || ShuttleRepository.STATUS_OFFLINE.equals(shuttle.getCurrentStatus())) {
-                throw new ApiException(409, shuttleId + " is " + shuttle.getCurrentStatus().toLowerCase() + ". Ask an operator for another vehicle.");
+            if (!Repositories.shuttles().existsById(shuttleId)) {
+                throw new ApiException(409, "Your assigned vehicle no longer exists");
             }
-            for (ShiftRecord other : Repositories.shifts().findAllActive()) {
-                if (other.getShuttleId().equals(shuttleId)) {
-                    throw new ApiException(409, shuttleId + " is already in use by another driver");
-                }
+            if (Repositories.shifts().findActiveByShuttleId(shuttleId).isPresent()) {
+                throw new ApiException(409, shuttleId + " is already in use by another driver");
             }
 
             ShiftRecord shift = new ShiftRecord();
@@ -68,7 +61,6 @@ public class ShiftService {
             driver.setShiftStatus(WorkerRepository.SHIFT_ON);
             Repositories.workers().saveWorker(driver);
 
-            Repositories.shuttles().updateStatus(shuttleId, ShuttleRepository.STATUS_IN_SERVICE);
             Log.info("Driver " + driver.getEmployeeID() + " started " + shift.getShiftId() + " on " + shuttleId);
             return shift;
         }
@@ -127,10 +119,6 @@ public class ShiftService {
             d.setActiveShiftId(null);
             d.setShiftStatus(WorkerRepository.SHIFT_OFF);
             Repositories.workers().saveWorker(d);
-        }
-        Optional<ShuttleUnit> shuttle = Repositories.shuttles().findById(closed.getShuttleId());
-        if (shuttle.isPresent() && ShuttleRepository.STATUS_IN_SERVICE.equals(shuttle.get().getCurrentStatus())) {
-            Repositories.shuttles().updateStatus(closed.getShuttleId(), ShuttleRepository.STATUS_AVAILABLE);
         }
         TrackingService.finishShift(active.getShuttleId(), active.getShiftId());
         return closed;

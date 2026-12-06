@@ -9,7 +9,6 @@ import com.shuttle.server.Repositories;
 import com.shuttle.server.repository.DatedShiftRepository.Assignment;
 import com.shuttle.server.repository.DatedShiftRepository.StoredAssignment;
 import com.shuttle.server.repository.ScheduleRepository;
-import com.shuttle.server.repository.ShuttleRepository;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -68,10 +67,6 @@ public final class DatedShiftService {
                 .orElseThrow(() -> new ApiException(404, "Shuttle unit no longer exists"));
         String shuttleId = shuttle.getShuttleId();
         TerminalService.requireShuttle(actor, shuttleId);
-        if (ShuttleRepository.STATUS_MAINTENANCE.equals(shuttle.getCurrentStatus())
-                || ShuttleRepository.STATUS_OFFLINE.equals(shuttle.getCurrentStatus())) {
-            throw new ApiException(409, "This shuttle is unavailable. Select another unit.");
-        }
 
         LocalDate day = date(str(body, "shiftDate"));
         if (day.isBefore(LocalDate.now(SCHEDULE_ZONE))) {

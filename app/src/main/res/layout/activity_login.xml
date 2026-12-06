@@ -18,25 +18,35 @@
                 <TextView style="@style/Fleet.AuthLabel" android:text="Email" />
                 <EditText android:id="@+id/etEmail" style="@style/Fleet.AuthField"
                     android:hint="name@email.com" android:inputType="textEmailAddress" android:autofillHints="emailAddress"
-                    android:drawableStart="@drawable/ic_mail" android:drawablePadding="12dp" android:imeOptions="actionNext" />
+                    android:drawableStart="@drawable/ic_login_email" android:drawablePadding="12dp" android:imeOptions="actionNext" />
                 <TextView style="@style/Fleet.AuthLabel" android:text="Password" />
                 <FrameLayout android:layout_width="match_parent" android:layout_height="48dp">
                     <EditText android:id="@+id/etPassword" style="@style/Fleet.AuthField"
                         android:inputType="textPassword" android:hint="Enter your password" android:autofillHints="password"
-                        android:paddingEnd="52dp" android:drawableStart="@drawable/ic_lock" android:drawablePadding="12dp"
+                        android:paddingEnd="52dp" android:drawableStart="@drawable/ic_login_lock" android:drawablePadding="12dp"
                         android:imeOptions="actionDone" />
                     <ImageButton android:id="@+id/btnPasswordVisibility" android:layout_width="48dp" android:layout_height="48dp"
-                        android:layout_gravity="end" android:padding="14dp" android:background="?attr/selectableItemBackgroundBorderless"
-                        android:src="@drawable/ic_eye" android:contentDescription="@string/show_password" />
+                        android:layout_gravity="end" android:padding="16dp" android:background="?attr/selectableItemBackgroundBorderless"
+                        android:src="@drawable/ic_login_eye_off" android:contentDescription="@string/show_password" />
                 </FrameLayout>
             </LinearLayout>
             <TextView android:id="@+id/tvError" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="12dp" android:padding="12dp" android:background="@drawable/error_bg"
                 android:textColor="@color/danger" android:textSize="12sp" android:accessibilityLiveRegion="polite" android:visibility="gone" />
             <com.google.android.material.button.MaterialButton android:id="@+id/btnContinue" style="@style/Fleet.AuthButton"
-                android:layout_marginTop="40dp" android:text="@string/sign_in" app:icon="@drawable/ic_arrow_right" app:iconGravity="textEnd" app:iconPadding="8dp" />
-            <TextView android:id="@+id/tvGoRegister" style="@style/Fleet.AuthLink" android:layout_gravity="center_horizontal"
-                android:layout_marginTop="4dp" android:text="New user? Register here" />
+                android:layout_marginTop="40dp" android:gravity="center"
+                android:text="@string/sign_in" android:textSize="12sp" android:textStyle="bold"
+                app:icon="@drawable/ic_login_arrow_right" app:iconGravity="textEnd"
+                app:iconSize="12dp" app:iconPadding="3dp" app:iconTint="@color/white" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:gravity="center" android:orientation="horizontal">
+                <TextView style="@style/Fleet.Caption" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:text="@string/login_register_prompt"
+                    android:textColor="@color/text_primary" android:textSize="11sp" android:textStyle="normal" />
+                <TextView android:id="@+id/tvGoRegister" style="@style/Fleet.AuthLink"
+                    android:layout_marginStart="3dp" android:padding="0dp"
+                    android:text="@string/login_register_link" android:textSize="11sp" />
+            </LinearLayout>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical"
                 android:layout_marginTop="12dp" android:orientation="horizontal">
                 <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" android:background="@color/border" />
@@ -49,8 +59,6 @@
                 android:insetTop="0dp" android:insetBottom="0dp" android:text="Continue with Google" android:textSize="13sp"
                 android:textColor="@color/text_primary" app:backgroundTint="@color/surface" app:strokeColor="@color/border"
                 app:strokeWidth="1dp" app:cornerRadius="12dp" app:icon="@drawable/ic_google" app:iconTint="@null" app:iconGravity="textStart" />
-            <TextView android:id="@+id/btnServerConnection" style="@style/Fleet.AuthLink" android:layout_gravity="center_horizontal"
-                android:gravity="center" android:text="@string/server_connection_title" />
             <Space android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
             <TextView style="@style/Fleet.Caption" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="20dp" android:gravity="center" android:text="FleetFlow | Shuttle Management System" android:textSize="10sp" />

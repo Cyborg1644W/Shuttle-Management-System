@@ -102,6 +102,17 @@ public class ShiftRepository {
         }
     }
 
+    public Optional<ShiftRecord> findActiveByShuttleId(String shuttleId) {
+        lock.readLock().lock();
+        try {
+            return byId.values().stream()
+                    .filter(s -> STATUS_ACTIVE.equals(s.getStatus()) && shuttleId.equals(s.getShuttleId()))
+                    .findFirst().map(ShiftRepository::copyOf);
+        } finally {
+            lock.readLock().unlock();
+        }
+    }
+
     public List<ShiftRecord> findAllActive() {
         return findByStatus(STATUS_ACTIVE);
     }

@@ -4,7 +4,7 @@
   <ImageView android:layout_width="25dp" android:layout_height="25dp" android:src="@drawable/logo" android:contentDescription="@null" />
   <TextView style="@style/Fleet.Body" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="5dp" android:text="@string/operator_wordmark" android:fontFamily="@font/arimo_variable" android:textSize="18sp" />
   <include layout="@layout/view_notification_bell" />
-  <ImageButton android:id="@+id/tvHeaderAvatar" android:layout_width="40dp" android:layout_height="40dp" android:layout_marginStart="8dp" android:padding="10dp" android:background="@drawable/bell_box_bg" android:src="@drawable/ic_profile_outline" android:contentDescription="Account menu" app:tint="@color/text_primary" />
+  <include android:id="@+id/tvHeaderAvatar" layout="@layout/view_header_profile" />
  </LinearLayout>
  <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/border" />
  <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">

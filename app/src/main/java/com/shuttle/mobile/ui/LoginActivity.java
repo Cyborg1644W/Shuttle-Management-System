@@ -14,7 +14,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.shuttle.common.Role;
 import com.shuttle.mobile.R;
 import com.shuttle.mobile.client.ApiClient;
-import com.shuttle.mobile.client.ServerConnection;
 
 public class LoginActivity extends AppCompatActivity {
 
@@ -24,7 +23,6 @@ public class LoginActivity extends AppCompatActivity {
     private Button btnContinue;
     private Button btnGoogle;
     private TextView tvGoRegister;
-    private TextView serverConnection;
 
     private boolean loggingIn = false;
 
@@ -33,18 +31,12 @@ public class LoginActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         ApiClient.initialize(this);
         setContentView(R.layout.activity_login);
-        serverConnection = findViewById(R.id.btnServerConnection);
-        showSelectedServer();
-        serverConnection.setOnClickListener(v -> {
-            if (!loggingIn) ServerConnectionUi.show(this, () -> {
-                showSelectedServer();
-                tvError.setVisibility(View.GONE);
-            });
-        });
 
         etEmail = findViewById(R.id.etEmail);
         etPassword = findViewById(R.id.etPassword);
-        FieldUi.bindPasswordToggle(etPassword, findViewById(R.id.btnPasswordVisibility));
+        FieldUi.bindPasswordToggle(etPassword, findViewById(R.id.btnPasswordVisibility),
+                getString(R.string.show_password), getString(R.string.hide_password),
+                R.drawable.ic_login_eye_off, R.drawable.ic_login_eye);
         tvError = findViewById(R.id.tvError);
         btnContinue = findViewById(R.id.btnContinue);
         btnGoogle = findViewById(R.id.btnGoogle);
@@ -71,12 +63,6 @@ public class LoginActivity extends AppCompatActivity {
 
     private boolean isEmailValid() {
         return Patterns.EMAIL_ADDRESS.matcher(etEmail.getText().toString().trim()).matches();
-    }
-
-    private void showSelectedServer() {
-        String url = ApiClient.getBaseUrl();
-        int mode = url.equals(ServerConnection.DEFAULT_URL) ? R.string.server_automatic : R.string.server_custom;
-        serverConnection.setText(getString(R.string.server_connection_status, getString(mode), url));
     }
 
     private void resetEmailAndPassword() {
@@ -145,7 +131,6 @@ public class LoginActivity extends AppCompatActivity {
     private void setLoggingIn(boolean busy) {
         loggingIn = busy;
         btnContinue.setEnabled(!busy);
-        findViewById(R.id.btnServerConnection).setEnabled(!busy);
         tvGoRegister.setEnabled(!busy);
         btnContinue.setText(busy ? "Signing in..." : getString(R.string.sign_in));
     }

@@ -28,18 +28,11 @@ public class ReportService {
                 throw new ApiException(403, "Operators only");
             }
             int active = 0;
-            int inactive = 0;
-            int maintenance = 0;
             List<ShuttleUnit> shuttles = Repositories.shuttles().getAllShuttles();
             shuttles.removeIf(s -> !TerminalService.canAccessShuttle(actor, s.getShuttleId()));
             for (ShuttleUnit s : shuttles) {
-                String st = s.getCurrentStatus();
-                if (ShuttleRepository.STATUS_IN_SERVICE.equals(st)) {
+                if (ShuttleRepository.STATUS_IN_SERVICE.equals(FleetService.operationalStatus(s.getShuttleId()))) {
                     active++;
-                } else if (ShuttleRepository.STATUS_MAINTENANCE.equals(st)) {
-                    maintenance++;
-                } else {
-                    inactive++;
                 }
             }
 
@@ -83,8 +76,8 @@ public class ReportService {
                     "activeShifts", activeShifts,
                     "totalUnits", shuttles.size(),
                     "activeUnits", active,
-                    "inactiveUnits", inactive,
-                    "maintenanceUnits", maintenance,
+                    "inactiveUnits", shuttles.size() - active,
+                    "maintenanceUnits", 0,
                     "staffTotal", workers.size(),
                     "staffOnDuty", onDuty,
                     "drivers", drivers,

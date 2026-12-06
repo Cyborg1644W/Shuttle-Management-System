@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="btnViewShuttleLocation" type="id" />
+    <string name="shuttle_live_location">Live Location</string>
+    <string name="shuttle_view_location">View Location</string>
+    <string name="shuttle_no_location">No live location to show</string>
+    <string name="shuttle_location_loading">Checking live location…</string>
+    <string name="shuttle_location_unavailable">Live location is unavailable</string>
+    <string name="shuttle_location_shift_ended">Shift ended. Live location is unavailable.</string>
+    <string name="shuttle_status_unavailable">Status unavailable</string>
+    <string name="shuttle_live_unit">Unit %1$s</string>
+    <string name="shuttle_location_updated">Last updated %1$s</string>
+    <string name="shuttle_location_map_description">Selected shuttle live location map</string>
+</resources>

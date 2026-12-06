@@ -497,7 +497,19 @@ class R2StorageTests(unittest.TestCase):
         self.assertEqual(tables["shifts.txt"][0]["status"], "ACTIVE")
         worker = next(row for row in tables["workers.txt"] if row["employeeID"] == driver["employeeId"])
         self.assertTrue(worker["activeShiftId"])
-        self.assertEqual(tables["shuttles.txt"][0]["currentStatus"], "IN_SERVICE")
+        self.assertEqual(tables["shuttles.txt"], read_dataset(before)["shuttles.txt"])
+        unit = self.one(self.request(backend, "GET", "/shuttles/CLOUD-1", operator))
+        self.assertEqual(unit["status"], "IN_SERVICE")
+        running = self.s3.snapshot()
+        self.s3.next_put = "fail"
+        end = {"shiftId": tables["shifts.txt"][0]["shiftId"]}
+        self.request(backend, "POST", "/shift/end", driver, end, expected=503)
+        self.assertEqual(self.s3.snapshot(), running)
+        unit = self.one(self.request(backend, "GET", "/shuttles/CLOUD-1", operator))
+        self.assertEqual(unit["status"], "IN_SERVICE")
+        self.request(backend, "POST", "/shift/end", driver, end)
+        unit = self.one(self.request(backend, "GET", "/shuttles/CLOUD-1", operator))
+        self.assertEqual(unit["status"], "AVAILABLE")
 
     def test_conditional_conflict_does_not_overwrite_external_revision(self):
         backend = self.backend()

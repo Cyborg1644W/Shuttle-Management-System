@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/background">
+    <include layout="@layout/view_operator_profile_header" />
+    <View style="@style/Fleet.OperatorProfileDivider" />
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:clipToPadding="false">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:gravity="center_horizontal"
+            android:paddingStart="@dimen/space_32" android:paddingEnd="@dimen/space_32" android:paddingTop="30dp"
+            android:paddingBottom="@dimen/space_32" android:focusableInTouchMode="true">
+            <ImageView style="@style/Fleet.OperatorProfileAvatar" />
+            <TextView android:id="@+id/tvAccountName" style="@style/Fleet.OperatorProfileName" />
+            <TextView style="@style/Fleet.OperatorProfileFieldLabel" android:layout_marginTop="@dimen/space_24"
+                android:text="@string/registration_first_name" android:labelFor="@id/etAccountFirstName" />
+            <EditText android:id="@+id/etAccountFirstName" style="@style/Fleet.OperatorProfileField"
+                android:inputType="textPersonName" android:autofillHints="personGivenName" android:imeOptions="actionNext" />
+            <TextView android:id="@+id/tvAccountFirstNameError" style="@style/Fleet.ProfileFieldError" />
+
+            <TextView style="@style/Fleet.OperatorProfileFieldLabel" android:text="@string/registration_last_name"
+                android:labelFor="@id/etAccountLastName" />
+            <EditText android:id="@+id/etAccountLastName" style="@style/Fleet.OperatorProfileField"
+                android:inputType="textPersonName" android:autofillHints="personFamilyName" android:imeOptions="actionNext" />
+            <TextView android:id="@+id/tvAccountLastNameError" style="@style/Fleet.ProfileFieldError" />
+
+            <TextView style="@style/Fleet.OperatorProfileFieldLabel" android:text="@string/operator_profile_email"
+                android:labelFor="@id/etAccountEmail" />
+            <EditText android:id="@+id/etAccountEmail" style="@style/Fleet.OperatorProfileField"
+                android:inputType="textEmailAddress" android:autofillHints="emailAddress" android:imeOptions="actionNext" />
+            <TextView android:id="@+id/tvAccountEmailError" style="@style/Fleet.ProfileFieldError" />
+
+            <TextView style="@style/Fleet.OperatorProfileFieldLabel" android:text="@string/operator_profile_mobile"
+                android:labelFor="@id/etAccountPhone" />
+            <EditText android:id="@+id/etAccountPhone" style="@style/Fleet.OperatorProfileField"
+                android:inputType="text" android:autofillHints="phone" android:imeOptions="actionDone" />
+            <TextView android:id="@+id/tvAccountPhoneError" style="@style/Fleet.ProfileFieldError" />
+
+            <TextView style="@style/Fleet.OperatorProfileFieldLabel" android:text="@string/operator_profile_role"
+                android:labelFor="@id/tvAccountFormRole" />
+            <TextView android:id="@+id/tvAccountFormRole" style="@style/Fleet.AuthReadOnlyField"
+                android:layout_height="40dp" android:textSize="13sp" android:enabled="false"
+                android:importantForAccessibility="yes" android:background="@drawable/bg_operator_profile_role"
+                android:backgroundTint="@null" />
+
+            <TextView android:id="@+id/tvAccountError" style="@style/Fleet.ProfileFieldError"
+                android:layout_marginTop="@dimen/space_12" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnAccountSave"
+                style="@style/Fleet.OperatorProfileButton" android:layout_marginTop="@dimen/space_32"
+                android:text="@string/operator_profile_save" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

@@ -36,7 +36,9 @@
             android:layout_marginTop="8dp" android:text="Shuttle Management System"
             android:textSize="14sp" android:textColor="@color/text_secondary" />
     </LinearLayout>
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_gravity="bottom|center_horizontal" android:layout_marginBottom="112dp"
-        android:text="Version 1.0" android:textSize="12sp" android:textColor="@color/text_secondary" />
+    <TextView android:id="@+id/tvSplashVersion" style="@style/Fleet.Caption"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal" android:layout_marginBottom="104dp"
+        android:gravity="center" android:includeFontPadding="false"
+        android:textSize="13sp" android:textColor="#64768B" />
 </FrameLayout>

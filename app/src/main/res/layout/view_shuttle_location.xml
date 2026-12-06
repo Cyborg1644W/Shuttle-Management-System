@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:background="@drawable/bg_ff_card" android:padding="16dp" android:orientation="vertical">
+    <TextView android:id="@+id/tvLiveShuttleUnit" style="@style/Fleet.Subtitle"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <TextView android:id="@+id/tvShuttleLocationUpdated" style="@style/Fleet.Caption"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:visibility="gone" />
+    <TextView android:id="@+id/tvShuttleLocationState" style="@style/Fleet.Caption"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" android:text="@string/shuttle_location_loading"
+        android:accessibilityLiveRegion="polite" />
+    <FrameLayout android:id="@+id/shuttleLocationMapHost" android:layout_width="match_parent"
+        android:layout_height="320dp" android:layout_marginTop="12dp" android:visibility="gone" />
+</LinearLayout>

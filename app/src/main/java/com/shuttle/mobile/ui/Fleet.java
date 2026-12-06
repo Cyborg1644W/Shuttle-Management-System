@@ -5,7 +5,6 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.text.InputType;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -14,10 +13,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.shuttle.mobile.R;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -37,6 +33,8 @@ public final class Fleet {
     private final TextView[] chips = new TextView[3];
     private final List<JSONObject> workers = new ArrayList<>();
     private boolean assignmentsLoaded;
+    private boolean assignmentsLoading;
+    private UnitDetails openDetails;
     private String query = "";
     private int filter;
     private boolean loading;
@@ -98,6 +96,7 @@ public final class Fleet {
                     if (row != null) units.add(row);
                 }
                 render();
+                refreshDetails();
                 loadAssignments();
             }
             @Override public void onError(int status, String message) {
@@ -165,12 +164,13 @@ public final class Fleet {
     }
 
     private void loadAssignments() {
+        if (assignmentsLoading) return;
+        assignmentsLoading = true;
         String token = Session.getToken();
-        assignmentsLoaded = false;
-        workers.clear();
         FleetApi.get("/workers", new FleetApi.Callback() {
             @Override public void onSuccess(JSONObject reply) {
                 if (!active() || !java.util.Objects.equals(token, Session.getToken())) return;
+                assignmentsLoading = false;
                 JSONArray rows = reply.optJSONArray("workers");
                 if (rows == null) return;
                 workers.clear();
@@ -180,10 +180,11 @@ public final class Fleet {
                 }
                 assignmentsLoaded = true;
                 render();
+                refreshDetails();
             }
             @Override public void onError(int status, String message) {
                 // A failed assignment lookup must not erase the fleet or invent an unassigned state.
-                if (active() && java.util.Objects.equals(token, Session.getToken())) render();
+                assignmentsLoading = false;
             }
         });
     }
@@ -230,215 +231,158 @@ public final class Fleet {
     }
 
     private void details(JSONObject unit) {
-        LinearLayout content = WorkerDialogs.detailContent(context);
-        LinearLayout identity = WorkerDialogs.detailSection(context, content, "");
-        identity.setPadding(dp(16), dp(20), dp(16), dp(16));
-        shuttleIcon(identity);
-        TextView name = WorkerDialogs.detailText(context, shuttleTitle(unit), 20, true);
-        name.setGravity(Gravity.CENTER);
-        identity.addView(name);
-        String plateNumber = value(unit, "plateNumber", "Not recorded");
-        TextView plate = WorkerDialogs.detailText(context, plateNumber, 13, false);
-        plate.setGravity(Gravity.CENTER);
-        identity.addView(plate);
-        String statusCode = unit.optString("status");
-        boolean inService = "IN_SERVICE".equals(statusCode);
-        TextView badge = WorkerDialogs.detailText(context, statusLabel(statusCode), 12, true);
-        badge.setGravity(Gravity.CENTER);
-        badge.setBackgroundResource(R.drawable.chip_bg);
-        badge.setTextColor(ContextCompat.getColor(context, inService ? R.color.success : R.color.primary));
-        badge.setPadding(dp(12), dp(5), dp(12), dp(5));
-        LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(-2, -2);
-        badgeParams.gravity = Gravity.CENTER_HORIZONTAL;
-        badgeParams.topMargin = dp(8);
-        identity.addView(badge, badgeParams);
+        openDetails = new UnitDetails(unit);
+    }
 
-        LinearLayout information = WorkerDialogs.detailSection(context, content, "Vehicle Information");
-        WorkerDialogs.informationRow(context, information, "Unit Number", unit.optString("shuttleId"));
-        WorkerDialogs.informationRow(context, information, "Plate Number", plateNumber);
-        WorkerDialogs.informationRow(context, information, "Vehicle Model", value(unit, "vehicleModel", "Not recorded"));
-        LinearLayout assignment = WorkerDialogs.detailSection(context, content, "Assigned Driver");
-        List<JSONObject> assigned = assignedWorkers(unit);
+    private void refreshDetails() {
+        if (openDetails == null) return;
+        for (JSONObject unit : units) {
+            if (openDetails.id.equals(unit.optString("shuttleId"))) {
+                openDetails.bind(unit);
+                return;
+            }
+        }
+        openDetails.page.dismiss();
+    }
 
-        android.app.Dialog page = WorkerDialogs.showDetailPage(context, "Shuttle Details", content);
-        if (inService) {
-            TextView hint = WorkerDialogs.detailText(context, "Status follows the active shift.", 12, false);
-            hint.setGravity(Gravity.CENTER);
-            identity.addView(hint);
-        } else {
-            TextView change = WorkerDialogs.detailText(context, "Change status", 13, true);
-            change.setMinHeight(dp(48));
-            change.setGravity(Gravity.CENTER);
-            change.setTextColor(ContextCompat.getColor(context, R.color.primary));
-            change.setOnClickListener(v -> chooseStatus(unit, page));
-            identity.addView(change, new LinearLayout.LayoutParams(-1, -2));
+    private final class UnitDetails {
+        final String id;
+        final android.app.Dialog page;
+        final TextView badge, locationState, locationAction;
+        final LinearLayout assignment;
+
+        UnitDetails(JSONObject unit) {
+            id = unit.optString("shuttleId");
+            LinearLayout content = WorkerDialogs.detailContent(context);
+            LinearLayout identity = WorkerDialogs.detailSection(context, content, "");
+            identity.setPadding(dp(16), dp(20), dp(16), dp(16));
+            shuttleIcon(identity);
+            TextView name = WorkerDialogs.detailText(context, shuttleTitle(unit), 20, true);
+            name.setGravity(Gravity.CENTER);
+            identity.addView(name);
+            String plateNumber = value(unit, "plateNumber", "Not recorded");
+            TextView plate = WorkerDialogs.detailText(context, plateNumber, 13, false);
+            plate.setGravity(Gravity.CENTER);
+            identity.addView(plate);
+
+            badge = WorkerDialogs.detailText(context, "", 12, true);
+            badge.setGravity(Gravity.CENTER);
+            badge.setBackgroundResource(R.drawable.chip_bg);
+            badge.setPadding(dp(12), dp(5), dp(12), dp(5));
+            LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(-2, -2);
+            badgeParams.gravity = Gravity.CENTER_HORIZONTAL;
+            badgeParams.topMargin = dp(8);
+            identity.addView(badge, badgeParams);
+
+            LinearLayout information = WorkerDialogs.detailSection(context, content, "Vehicle Information");
+            WorkerDialogs.informationRow(context, information, "Unit Number", id);
+            WorkerDialogs.informationRow(context, information, "Plate Number", plateNumber);
+            WorkerDialogs.informationRow(context, information, "Vehicle Model", value(unit, "vehicleModel", "Not recorded"));
+            LinearLayout location = WorkerDialogs.detailSection(context, content, context.getString(R.string.shuttle_live_location));
+            locationState = WorkerDialogs.detailText(context, "", 13, false);
+            locationState.setTextColor(ContextCompat.getColor(context, R.color.text_secondary));
+            locationState.setPadding(0, dp(8), 0, dp(8));
+            locationState.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            location.addView(locationState);
+            locationAction = WorkerDialogs.detailText(context, context.getString(R.string.shuttle_view_location), 13, true);
+            locationAction.setId(R.id.btnViewShuttleLocation);
+            locationAction.setMinHeight(dp(48));
+            locationAction.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+            locationAction.setTextColor(ContextCompat.getColor(context, R.color.primary));
+            location.addView(locationAction, new LinearLayout.LayoutParams(-1, -2));
+            assignment = WorkerDialogs.detailSection(context, content, "Assigned Driver");
+
+            page = WorkerDialogs.showDetailPage(context, "Shuttle Details", content);
+            page.setOnDismissListener(dialog -> {
+                if (openDetails == this) openDetails = null;
+            });
+            bind(unit);
         }
 
-        if (assigned.isEmpty()) {
-            String driver = FleetApi.text(unit, "driverName");
-            if (!driver.isEmpty()) {
-                WorkerDialogs.informationRow(context, assignment, "Driver", driver);
-                WorkerDialogs.informationRow(context, assignment, "Duty status", "On Duty");
-            } else {
-                if (assignmentsLoaded) {
-                    ImageView icon = new ImageView(context);
-                    icon.setImageResource(R.drawable.ic_person);
-                    icon.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(context, R.color.primary)));
-                    icon.setBackgroundResource(R.drawable.empty_icon_bg);
-                    icon.setPadding(dp(12), dp(12), dp(12), dp(12));
-                    LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(dp(48), dp(48));
-                    size.gravity = Gravity.CENTER_HORIZONTAL;
-                    size.topMargin = dp(8);
-                    assignment.addView(icon, size);
-                }
-                TextView state = WorkerDialogs.detailText(context, assignedName(unit), 13, true);
-                state.setGravity(Gravity.CENTER);
-                state.setPadding(0, dp(10), 0, dp(12));
-                assignment.addView(state);
-            }
-            return;
-        }
-        for (JSONObject worker : assigned) {
-            WorkerDialogs.informationRow(context, assignment, "Driver", worker.optString("fullName"));
-            String duty = FleetApi.text(worker, "shiftStatus");
-            WorkerDialogs.informationRow(context, assignment, "Duty status",
-                    "ON_SHIFT".equals(duty) ? "On Duty" : "ON_BREAK".equals(duty)
-                            ? "On Break" : "OFF_SHIFT".equals(duty) ? "Off Duty" : "Unavailable");
-            String driverId = FleetApi.text(worker, "employeeId");
-            if (!driverId.isEmpty() && ("ON_SHIFT".equals(duty) || "ON_BREAK".equals(duty))) {
-                TextView shiftTime = WorkerDialogs.informationRow(context, assignment, "Shift start", "Loading…");
-                FleetApi.get("/shift/active?driverId=" + FleetApi.encode(driverId), new FleetApi.Callback() {
-                    @Override public void onSuccess(JSONObject result) {
-                        if (!active() || !page.isShowing()) return;
-                        JSONObject shift = result.optJSONObject("shift");
-                        long start = shift == null ? 0 : shift.optLong("startTime");
-                        shiftTime.setText(start > 0 ? com.shuttle.common.ShiftTime.timestamp(start, "EEE, MMM d · h:mm a") : "Unavailable");
-                    }
+        void bind(JSONObject unit) {
+            String status = unit.optString("status");
+            boolean inService = "IN_SERVICE".equals(status);
+            badge.setText(statusLabel(status));
+            badge.setTextColor(ContextCompat.getColor(context, inService ? R.color.success : R.color.primary));
 
-                    @Override public void onError(int status, String message) {
-                        if (active() && page.isShowing()) shiftTime.setText("Unavailable");
-                    }
-                });
-            }
+            String shiftId = FleetApi.text(unit, "shiftId");
+            locationAction.setVisibility(inService ? View.VISIBLE : View.GONE);
+            locationAction.setOnClickListener(inService
+                    ? v -> ShuttleLocationActivity.open(context, id, shiftId) : null);
+            boolean locationReady = inService && unit.optLong("positionTtlMillis", 0) > 0;
+            locationState.setVisibility(locationReady ? View.GONE : View.VISIBLE);
+            locationState.setText("AVAILABLE".equals(status) ? R.string.shuttle_no_location : R.string.shuttle_location_unavailable);
+            renderAssignment(assignment, unit);
         }
     }
 
-    private void chooseStatus(JSONObject unit, android.app.Dialog page) {
-        String[] codes = {"AVAILABLE", "MAINTENANCE", "OFFLINE"};
-        String[] labels = {"Available", "Maintenance", "Offline"};
-        int selected = java.util.Arrays.asList(codes).indexOf(unit.optString("status"));
-        final int[] choice = {Math.max(0, selected)};
-        AlertDialog dialog = new MaterialAlertDialogBuilder(context).setTitle("Update Unit Status")
-                .setSingleChoiceItems(labels, choice[0], (d, which) -> choice[0] = which)
-                .setNegativeButton("Cancel", null).setPositiveButton("Save changes", null).create();
-        dialog.setOnShowListener(v -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
-            JSONObject body = new JSONObject();
-            try { body.put("status", codes[choice[0]]); }
-            catch (JSONException impossible) { throw new IllegalStateException(impossible); }
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
-            FleetApi.put("/shuttles/" + FleetApi.encode(unit.optString("shuttleId")) + "/status",
-                    body, mutation(dialog, page, "Unit status updated"));
-        }));
-        dialog.show();
+    private void renderAssignment(LinearLayout assignment, JSONObject unit) {
+        assignment.removeAllViews();
+        List<JSONObject> assigned = assignedWorkers(unit);
+        String activeName = FleetApi.text(unit, "driverName");
+        String activeId = FleetApi.text(unit, "driverId");
+        long activeStart = unit.optLong("shiftStartTime", 0);
+
+        if (!activeName.isEmpty() && assigned.stream().noneMatch(w -> activeId.equals(w.optString("employeeId")))) {
+            addDriver(assignment, activeName, "On Duty", activeStart);
+        }
+        if (assigned.isEmpty() && activeName.isEmpty()) {
+            if (assignmentsLoaded) {
+                ImageView icon = new ImageView(context);
+                icon.setImageResource(R.drawable.ic_person);
+                icon.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(context, R.color.primary)));
+                icon.setBackgroundResource(R.drawable.empty_icon_bg);
+                icon.setPadding(dp(12), dp(12), dp(12), dp(12));
+                LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(dp(48), dp(48));
+                size.gravity = Gravity.CENTER_HORIZONTAL;
+                size.topMargin = dp(8);
+                assignment.addView(icon, size);
+            }
+            TextView state = WorkerDialogs.detailText(context, assignedName(unit), 13, true);
+            state.setGravity(Gravity.CENTER);
+            state.setPadding(0, dp(10), 0, dp(12));
+            assignment.addView(state);
+        }
+        for (JSONObject worker : assigned) {
+            boolean driving = activeId.equals(worker.optString("employeeId"));
+            String duty = switch (FleetApi.text(worker, "shiftStatus")) {
+                case "ON_BREAK" -> "On Break";
+                case "ON_SHIFT" -> "On Duty";
+                case "OFF_SHIFT" -> driving ? "On Duty" : "Off Duty";
+                default -> driving ? "On Duty" : "Unavailable";
+            };
+            addDriver(assignment, worker.optString("fullName"), duty, driving ? activeStart : 0);
+        }
+    }
+
+    private void addDriver(LinearLayout assignment, String name, String duty, long start) {
+        WorkerDialogs.informationRow(context, assignment, "Driver", name);
+        WorkerDialogs.informationRow(context, assignment, "Duty status", duty);
+        if (start > 0) {
+            WorkerDialogs.informationRow(context, assignment, "Shift start",
+                    com.shuttle.common.ShiftTime.timestamp(start, "EEE, MMM d · h:mm a"));
+        }
     }
 
     private void addUnit() {
         LinearLayout form = WorkerDialogs.detailContent(context);
         shuttleIcon(form);
-        EditText id = field(form, "UNIT NUMBER", "Enter valid unit number", InputType.TYPE_CLASS_TEXT);
-        EditText plate = field(form, "PLATE NUMBER", "Enter valid plate number",
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
-        EditText model = field(form, "VEHICLE MODEL", "Enter vehicle model", InputType.TYPE_CLASS_TEXT);
-        model.setFilters(new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(80)});
-        TextView error = WorkerDialogs.detailText(context, "", 12, false);
-        error.setTextColor(ContextCompat.getColor(context, R.color.error));
-        error.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        form.addView(error);
-        com.google.android.material.button.MaterialButton save = new com.google.android.material.button.MaterialButton(context);
-        save.setText("Add Unit");
-        save.setAllCaps(false);
-        LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(-1, dp(48));
-        buttonParams.topMargin = dp(24);
-        form.addView(save, buttonParams);
-        android.app.Dialog page = WorkerDialogs.showDetailPage(context, "Add Fleet Unit", form);
-        save.setOnClickListener(button -> {
-            String unitId = id.getText().toString().trim();
-            String plateNumber = plate.getText().toString().trim();
-            String vehicleModel = model.getText().toString().trim();
-            if (unitId.isEmpty() || unitId.contains(" ")) { id.setError("Enter a unit number without spaces"); return; }
-            if (plateNumber.isEmpty()) { plate.setError("Enter a plate number"); return; }
-            if (vehicleModel.isEmpty()) { model.setError("Enter a vehicle model"); return; }
-            JSONObject body = new JSONObject();
-            try { body.put("shuttleId", unitId).put("plateNumber", plateNumber).put("vehicleModel", vehicleModel); }
-            catch (JSONException impossible) { throw new IllegalStateException(impossible); }
-            String token = Session.getToken();
-            save.setEnabled(false);
-            id.setEnabled(false); plate.setEnabled(false); model.setEnabled(false);
-            page.setCancelable(false);
-            page.findViewById(R.id.btnDetailBack).setEnabled(false);
-            error.setText("");
-            FleetApi.post("/shuttles", body, new FleetApi.Callback() {
-                @Override public void onSuccess(JSONObject result) {
-                    if (!active() || !java.util.Objects.equals(token, Session.getToken())) return;
-                    page.dismiss();
-                    com.google.android.material.snackbar.Snackbar.make(root, "Fleet unit added successfully.", 4000).show();
-                    load();
-                }
-                @Override public void onError(int status, String message) {
-                    if (!active() || !java.util.Objects.equals(token, Session.getToken())) return;
-                    save.setEnabled(true);
-                    id.setEnabled(true); plate.setEnabled(true); model.setEnabled(true);
-                    page.setCancelable(true);
-                    page.findViewById(R.id.btnDetailBack).setEnabled(true);
-                    error.setText(message);
-                }
-            });
+        AddFleetUnitForm.show(form, this::active, () -> {
+            com.google.android.material.snackbar.Snackbar.make(root, "Fleet unit added successfully.", 4000).show();
+            load();
         });
-    }
-
-    private FleetApi.Callback mutation(AlertDialog dialog, android.app.Dialog page, String success) {
-        String token = Session.getToken();
-        return new FleetApi.Callback() {
-            @Override public void onSuccess(JSONObject result) {
-                if (!active() || !java.util.Objects.equals(token, Session.getToken())) return;
-                dialog.dismiss();
-                page.dismiss();
-                Toast.makeText(context, success, Toast.LENGTH_SHORT).show();
-                load();
-            }
-            @Override public void onError(int status, String message) {
-                if (!active() || !java.util.Objects.equals(token, Session.getToken())) return;
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
-                Toast.makeText(context, message, Toast.LENGTH_LONG).show();
-            }
-        };
-    }
-
-    private EditText field(LinearLayout form, String label, String hint, int type) {
-        TextView caption = new TextView(context);
-        caption.setText(label);
-        caption.setTextSize(10);
-        caption.setTextColor(ContextCompat.getColor(context, R.color.text_primary));
-        caption.setPadding(0, dp(12), 0, dp(6));
-        form.addView(caption);
-        EditText field = new EditText(context);
-        field.setInputType(type);
-        field.setSingleLine(true);
-        field.setTextSize(14);
-        field.setHint(hint);
-        field.setBackgroundResource(R.drawable.input_bg);
-        field.setPadding(dp(12), 0, dp(12), 0);
-        form.addView(field, new LinearLayout.LayoutParams(-1, dp(48)));
-        return field;
     }
 
     private static String value(JSONObject row, String key, String fallback) {
         String text = FleetApi.text(row, key);
         return text.isEmpty() ? fallback : text;
     }
-    private static String statusLabel(String code) {
-        if (code.isEmpty()) return "Unknown";
-        return code.substring(0, 1) + code.substring(1).toLowerCase(Locale.ROOT).replace('_', ' ');
+    private String statusLabel(String code) {
+        return context.getString(switch (code) {
+            case "IN_SERVICE" -> R.string.in_service_label;
+            case "AVAILABLE" -> R.string.available_label;
+            default -> R.string.shuttle_status_unavailable;
+        });
     }
     private int dp(int value) { return Math.round(value * context.getResources().getDisplayMetrics().density); }
 }

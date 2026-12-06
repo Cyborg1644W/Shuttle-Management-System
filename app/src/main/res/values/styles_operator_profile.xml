@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="operator_profile_avatar">#DDF3F8</color>
+    <color name="operator_profile_sign_out">#B45353</color>
+
+    <style name="Fleet.OperatorProfileAvatar" parent="">
+        <item name="android:layout_width">67dp</item>
+        <item name="android:layout_height">67dp</item>
+        <item name="android:background">@drawable/chip_bg</item>
+        <item name="android:backgroundTint">@color/operator_profile_avatar</item>
+        <item name="android:src">@drawable/ic_operator_profile_avatar</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+    <style name="Fleet.OperatorProfileName" parent="Fleet.Subtitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/space_8</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">20sp</item>
+    </style>
+    <style name="Fleet.OperatorProfileDivider" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:background">@color/border</item>
+    </style>
+    <style name="Fleet.OperatorProfileRow" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">36dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingBottom">6dp</item>
+    </style>
+    <style name="Fleet.OperatorProfileLabel" parent="Fleet.Caption">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+    <style name="Fleet.OperatorProfileValue" parent="Fleet.Body">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">2</item>
+        <item name="android:layout_marginStart">@dimen/space_8</item>
+        <item name="android:gravity">end</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+    <style name="Fleet.OperatorProfileFieldLabel" parent="Fleet.AuthLabel">
+        <item name="android:layout_marginTop">@dimen/space_12</item>
+        <item name="android:layout_marginBottom">4dp</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:textAllCaps">true</item>
+    </style>
+    <style name="Fleet.OperatorProfileField" parent="Fleet.AuthField">
+        <item name="android:layout_height">40dp</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+    <style name="Fleet.OperatorProfileButton" parent="Fleet.AuthButton">
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:insetTop">4dp</item>
+        <item name="android:insetBottom">4dp</item>
+        <item name="cornerRadius">8dp</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>
